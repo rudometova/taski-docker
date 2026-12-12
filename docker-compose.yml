@@ -1,0 +1,33 @@
+volumes:
+  pg_data:
+  static: # Новый volume для статики
+
+services:
+  db:
+    image: postgres:13.10
+    env_file: .env
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+  
+  backend:
+    build: ./backend/
+    env_file: .env
+    depends_on:
+      - db
+    volumes:
+      - static:/backend_static # Подключаем статику
+
+  frontend:
+    env_file: .env
+    build: ./frontend/
+    volumes:
+      - static:/frontend_static # Подключаем статику для фронтенда
+    # Переопределяем CMD, чтобы контейнер просто скопировал файлы и завершил работу
+    command: cp -r /app/build/. /frontend_static/
+  
+  gateway:
+    build: ./gateway/
+    volumes:
+      - static:/staticfiles/ # Nginx читает статику отсюда
+    ports:
+      - 8000:80 # Сайт будет доступен на localhost:8000
